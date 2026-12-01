@@ -16,7 +16,6 @@ export const useTransactionStore = create((set, get) => ({
         startDate: null,
         endDate: null,
         memo_search: null, // lowercase partial match search on memo
-        since_reconciliation: true, // default to showing only since last reconciliation
         limit: 50,
         offset: 0,
     },
@@ -143,43 +142,6 @@ export const useTransactionStore = create((set, get) => ({
                 isLoading: false
             }));
             return result;
-        } catch (error) {
-            set({ error: error.message, isLoading: false });
-            throw error;
-        }
-    },
-
-    // ==================== CREATE RECONCILIATION ====================
-
-    createReconciliation: async (data) => {
-        set({ isLoading: true, error: null });
-        try {
-            const transaction = await api.createReconciliation(data);
-            set((state) => ({
-                transactions: [transaction, ...state.transactions],
-                total: state.total + 1,
-                isLoading: false
-            }));
-            return transaction;
-        } catch (error) {
-            set({ error: error.message, isLoading: false });
-            throw error;
-        }
-    },
-
-    // ==================== TOGGLE RECONCILIATION ====================
-
-    toggleReconciliation: async (id) => {
-        set({ isLoading: true, error: null });
-        try {
-            const transaction = await api.toggleReconciliation(id);
-            set((state) => ({
-                transactions: state.transactions.map((t) =>
-                    t.id === id ? transaction : t
-                ),
-                isLoading: false,
-            }));
-            return transaction;
         } catch (error) {
             set({ error: error.message, isLoading: false });
             throw error;

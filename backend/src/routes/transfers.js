@@ -276,6 +276,7 @@ router.patch('/:id', (req, res) => {
 // For each category with monthly_amount > 0:
 //   - Calculate current balance (transfers_in - spending)
 //   - Create transfer for (monthly_amount - current_balance) if positive
+//   - fixed_funding categories instead always get the full monthly_amount
 router.post('/auto-populate', (req, res) => {
     try {
         // Use provided date or default to today (local time)
@@ -307,7 +308,7 @@ router.post('/auto-populate', (req, res) => {
 
         // Get all user categories with monthly_amount > 0
         const budgetedCategories = db.prepare(`
-            SELECT id, name, monthly_amount
+            SELECT id, name, monthly_amount, fixed_funding
             FROM categories
             WHERE is_system = 0 AND is_hidden = 0 AND monthly_amount > 0
         `).all();
@@ -351,8 +352,12 @@ router.post('/auto-populate', (req, res) => {
             // Current balance matches what the dashboard shows: settled + pending
             const currentBalance = transfersIn - transfersOut + spending + pending;
 
-            // How much do we need to reach monthly_amount?
-            const neededAmount = category.monthly_amount - currentBalance;
+            // Top-up envelopes: how much to reach monthly_amount?
+            // Fixed-funding envelopes (savings-style): always the full amount.
+            // Rounded to cents so float noise can't create $0.00 transfers.
+            const neededAmount = Math.round((category.fixed_funding
+                ? category.monthly_amount
+                : category.monthly_amount - currentBalance) * 100) / 100;
 
             if (neededAmount > 0) {
                 // Create transfer from ATB to this category

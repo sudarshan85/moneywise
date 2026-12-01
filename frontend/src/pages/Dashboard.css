@@ -71,10 +71,6 @@
     background: linear-gradient(90deg, #EF4444, #F87171);
 }
 
-.overview-card.reconciled::before {
-    background: linear-gradient(90deg, #8B5CF6, #A78BFA);
-}
-
 .overview-card.pending::before {
     background: linear-gradient(90deg, #F59E0B, #FBBF24);
 }
@@ -95,11 +91,6 @@
     font-weight: 700;
     color: var(--text-primary);
     font-variant-numeric: tabular-nums;
-}
-
-.overview-value.date {
-    font-size: var(--font-size-xl);
-    color: #8B5CF6;
 }
 
 .overview-value.negative {

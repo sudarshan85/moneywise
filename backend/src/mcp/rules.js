@@ -11,7 +11,7 @@
 export const CRITICAL_RULES = [
     'Income is NOT categorized. Never sum positive transactions and call it income — they mix paychecks, starting balances, investment revaluations, card/loan balance adjustments and refunds. Use declaredMonthlyIncome; actual paychecks have memo Income or Salary into 360 Checking.',
     "'Balance Change' and 'Account Transfer' are system categories, not spending. A move between accounts (card, mortgage and loan payments, moves to Robinhood) is an 'Account Transfer' row on the paying account plus, usually, a 'Balance Change' row on the receiving one; exclude both from spending totals.",
-    "What was budgeted in a month = that month's category_transfers with memo 'Auto Funded' (a top-up to each envelope's target), never categories.monthly_amount, which is only today's target. Jan and Jun 2026 were funded manually.",
+    "What was budgeted in a month = that month's category_transfers with memo 'Auto Funded' (a top-up to each envelope's target, or for fixed_funding = 1 envelopes like Anitha a flat monthly_amount added whatever the balance), never categories.monthly_amount, which is only today's target. Jan and Jun 2026 were funded manually.",
     'On-budget accounts are in_moneypot = 1 (the CO Venture credit card is on-budget). Negative Ready to Assign means envelopes are over-allocated, not overspent.',
     'Pending transactions have date = null and count as current-month activity.',
     "Spending in the 'Invest' envelope is money moved to investments (savings), not consumption — report it separately. Refunds usually land in Balance Change, so envelope spending is gross of refunds.",

@@ -309,6 +309,30 @@
     margin-top: 0.25rem;
 }
 
+/* Scoped under .form-group to beat the modal's block label / full-width input rules */
+.form-group .fixed-funding-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0;
+    cursor: pointer;
+}
+
+.form-group .fixed-funding-toggle input {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    margin: 0;
+    flex-shrink: 0;
+    accent-color: var(--honey-gold);
+}
+
+.fixed-funding-hint {
+    margin-top: 0.25rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
 /* Clickable card */
 .item-card.clickable {
     cursor: pointer;

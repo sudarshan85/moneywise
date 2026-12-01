@@ -68,7 +68,6 @@ export default function Transactions() {
         createTransaction,
         updateTransaction,
         deleteTransaction,
-        createReconciliation,
         toggleStatus,
         clearError,
     } = useTransactionStore();
@@ -122,7 +121,7 @@ export default function Transactions() {
         if (filters.offset === 0) {
             fetchTransactions();
         }
-    }, [filters.account_id, filters.category_id, filters.status, filters.startDate, filters.endDate, filters.memo_search, filters.since_reconciliation, filters.limit]);
+    }, [filters.account_id, filters.category_id, filters.status, filters.startDate, filters.endDate, filters.memo_search, filters.limit]);
 
     // Separate pending and settled transactions
     const pendingTransactions = transactions.filter(t => t.status === 'pending');
@@ -131,10 +130,7 @@ export default function Transactions() {
     // Handle add/edit transaction
     const handleSaveTransaction = async (data) => {
         try {
-            // Check if this is a reconciliation entry
-            if (data.isReconciliation) {
-                await createReconciliation({ date: data.date });
-            } else if (editingTransaction) {
+            if (editingTransaction) {
                 await updateTransaction(editingTransaction.id, data);
             } else {
                 await createTransaction(data);
@@ -219,24 +215,10 @@ export default function Transactions() {
                                 ref={filterButtonRef}
                                 className="btn btn-secondary btn-sm"
                                 aria-expanded={sidebarOpen}
-                                onClick={() => {
-                                    if (!sidebarOpen) {
-                                        // Uncheck "Since Last Reconciliation" when opening the filter sidebar
-                                        setFilters({ since_reconciliation: false });
-                                    }
-                                    setSidebarOpen(!sidebarOpen);
-                                }}
+                                onClick={() => setSidebarOpen(!sidebarOpen)}
                             >
                                 🔍 Filter
                             </button>
-                            <label className="reconciliation-header-toggle">
-                                <input
-                                    type="checkbox"
-                                    checked={filters.since_reconciliation || false}
-                                    onChange={(e) => setFilters({ since_reconciliation: e.target.checked })}
-                                />
-                                <span>⚖️ Since Last Reconciliation</span>
-                            </label>
                         </div>
                         <button className="btn btn-primary" onClick={() => setShowAddModal(true)}>
                             + Add Transaction
@@ -252,26 +234,9 @@ export default function Transactions() {
                             </div>
                         ) : settledTransactions.length === 0 && pendingTransactions.length === 0 ? (
                             <div className="transactions-empty">
-                                {filters.since_reconciliation ? (
-                                    <>
-                                        <div className="emoji">✨</div>
-                                        <p>All caught up!</p>
-                                        <p className="hint">No transactions since your last reconciliation point.</p>
-                                        <button
-                                            className="btn btn-secondary btn-sm"
-                                            style={{ marginTop: '1rem' }}
-                                            onClick={() => setFilters({ since_reconciliation: false })}
-                                        >
-                                            Show All Transactions
-                                        </button>
-                                    </>
-                                ) : (
-                                    <>
-                                        <div className="emoji">💸</div>
-                                        <p>No transactions yet</p>
-                                        <p>Add your first transaction to get started!</p>
-                                    </>
-                                )}
+                                <div className="emoji">💸</div>
+                                <p>No transactions yet</p>
+                                <p>Add your first transaction to get started!</p>
                             </div>
                         ) : (
                             <TransactionsTable
@@ -332,10 +297,7 @@ export default function Transactions() {
 function FilterSidebar({ filters, accounts, categories, onFilterChange }) {
     const hasActiveFilters = filters.startDate || filters.endDate || filters.account_id || filters.category_id || filters.status || filters.memo_search;
 
-    // Wrapper that automatically unchecks "Since Last Reconciliation" when any filter is applied
-    const applyFilter = (filterUpdate) => {
-        onFilterChange({ ...filterUpdate, since_reconciliation: false });
-    };
+    const applyFilter = onFilterChange;
 
     const clearAllFilters = () => {
         onFilterChange({
@@ -505,17 +467,13 @@ function TransactionsTable({ transactions, onEdit, onDelete, onToggleStatus, com
         .sort((a, b) => {
             const dateCompare = new Date(b.date) - new Date(a.date);
             if (dateCompare !== 0) return dateCompare;
-            // Within same date, reconciliation points come first
-            if (a.is_reconciliation_point !== b.is_reconciliation_point) {
-                return (b.is_reconciliation_point || 0) - (a.is_reconciliation_point || 0);
-            }
             return new Date(b.created_at) - new Date(a.created_at);
         });
 
     // Build ordered list of selectable IDs in DISPLAY order (for correct range selection)
     const orderedSelectableIds = [
-        ...pendingTransactions.filter(t => t.is_reconciliation_point !== 1).map(t => t.id),
-        ...settledTransactions.filter(t => t.is_reconciliation_point !== 1).map(t => t.id)
+        ...pendingTransactions.map(t => t.id),
+        ...settledTransactions.map(t => t.id)
     ];
 
     // Toggle single selection (called on row click)
@@ -636,11 +594,9 @@ function TransactionRow({ transaction, onEdit, onDelete, onToggleStatus, isSelec
     const isPositive = transaction.amount >= 0;
     const isTransfer = transaction.type === 'account_transfer';
     const isPending = transaction.status === 'pending';
-    const isReconciliation = transaction.is_reconciliation_point === 1;
 
     let rowClass = '';
     if (isPending) rowClass += ' is-pending';
-    if (isReconciliation) rowClass += ' is-reconciliation';
     if (isSelected) rowClass += ' selected';
 
     // Handle row click for selection
@@ -649,38 +605,6 @@ function TransactionRow({ transaction, onEdit, onDelete, onToggleStatus, isSelec
         if (e.target.closest('button')) return;
         onToggleSelect(transaction.id, e);
     };
-
-    // For reconciliation rows, display differently (not selectable)
-    if (isReconciliation) {
-        return (
-            <tr className={rowClass}>
-                <td>{formatDate(transaction.date)}</td>
-                <td colSpan="5" className="reconciliation-label">
-                    <span className="reconciliation-badge">⚖️ Reconciliation Point</span>
-                </td>
-                <td>
-                    <div className="action-buttons">
-                        <button
-                            className="action-btn"
-                            onClick={() => onEdit(transaction)}
-                            title="Edit Date"
-                            aria-label="Edit reconciliation date"
-                        >
-                            ✏️
-                        </button>
-                        <button
-                            className="action-btn delete"
-                            onClick={() => onDelete(transaction)}
-                            title="Delete"
-                            aria-label="Delete reconciliation point"
-                        >
-                            🗑️
-                        </button>
-                    </div>
-                </td>
-            </tr>
-        );
-    }
 
     return (
         <tr className={rowClass} onClick={handleRowClick}>
@@ -808,19 +732,9 @@ function TransactionForm({ transaction, accounts, categories, onSave, onCancel }
     });
 
     const isPending = formData.status === 'pending';
-    const isReconciliation = formData.status === 'reconciliation';
 
     const handleSubmit = (e) => {
         e.preventDefault();
-
-        // For reconciliation, only send date and flag
-        if (isReconciliation) {
-            onSave({
-                date: formData.date,
-                isReconciliation: true,
-            });
-            return;
-        }
 
         const amount = parseFloat(formData.amount);
         onSave({
@@ -854,152 +768,123 @@ function TransactionForm({ transaction, accounts, categories, onSave, onCancel }
                     >
                         🅿️ Pending
                     </button>
-                    <button
-                        type="button"
-                        className={`status-btn ${isReconciliation ? 'active reconciliation' : ''}`}
-                        onClick={() => setFormData({ ...formData, status: 'reconciliation' })}
-                    >
-                        ⚖️ Reconciliation
-                    </button>
                 </div>
                 {isPending && (
                     <p className="form-hint">Pending transactions have no date until settled.</p>
                 )}
-                {isReconciliation && (
-                    <p className="form-hint">Mark that you've verified all account balances are correct as of this date.</p>
-                )}
             </div>
 
-            {/* Reconciliation: Only show date */}
-            {isReconciliation && (
-                <div className="form-group">
-                    <label>Reconciliation Date</label>
-                    <input
-                        type="date"
-                        value={formData.date}
-                        onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                        required
-                    />
+            {/* Date - Only show if not pending */}
+            {!isPending && (
+                <div className="form-row">
+                    <div className="form-group">
+                        <label>Date</label>
+                        <input
+                            type="date"
+                            value={formData.date}
+                            onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                            required
+                        />
+                    </div>
+                    <div className="form-group">
+                        <label>Account</label>
+                        <select
+                            value={formData.account_id}
+                            onChange={(e) => setFormData({ ...formData, account_id: e.target.value })}
+                            required
+                        >
+                            <option value="">Select Account</option>
+                            {accounts.filter(acc => !acc.is_hidden).map(acc => (
+                                <option key={acc.id} value={acc.id}>{acc.name}</option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
             )}
 
-            {/* Regular transaction fields - hide if reconciliation */}
-            {!isReconciliation && (
-                <>
-                    {/* Date - Only show if not pending */}
-                    {!isPending && (
-                        <div className="form-row">
-                            <div className="form-group">
-                                <label>Date</label>
-                                <input
-                                    type="date"
-                                    value={formData.date}
-                                    onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label>Account</label>
-                                <select
-                                    value={formData.account_id}
-                                    onChange={(e) => setFormData({ ...formData, account_id: e.target.value })}
-                                    required
-                                >
-                                    <option value="">Select Account</option>
-                                    {accounts.filter(acc => !acc.is_hidden).map(acc => (
-                                        <option key={acc.id} value={acc.id}>{acc.name}</option>
-                                    ))}
-                                </select>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Account - Show alone if pending */}
-                    {isPending && (
-                        <div className="form-group">
-                            <label>Account</label>
-                            <select
-                                value={formData.account_id}
-                                onChange={(e) => setFormData({ ...formData, account_id: e.target.value })}
-                                required
-                            >
-                                <option value="">Select Account</option>
-                                {accounts.filter(acc => !acc.is_hidden).map(acc => (
-                                    <option key={acc.id} value={acc.id}>{acc.name}</option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-
-                    <div className="form-group">
-                        <label>Flow Direction</label>
-                        <div className="flow-toggle">
-                            <button
-                                type="button"
-                                className={`flow-btn outflow ${!formData.isInflow ? 'active' : ''}`}
-                                onClick={() => setFormData({ ...formData, isInflow: false })}
-                            >
-                                ⬇️ Outflow
-                            </button>
-                            <button
-                                type="button"
-                                className={`flow-btn inflow ${formData.isInflow ? 'active' : ''}`}
-                                onClick={() => setFormData({ ...formData, isInflow: true })}
-                            >
-                                ⬆️ Inflow
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label>Amount</label>
-                            <input
-                                type="number"
-                                step="0.01"
-                                min="0.01"
-                                value={formData.amount}
-                                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                                required
-                                placeholder="$0.00"
-                                className={formData.isInflow ? 'amount-inflow' : 'amount-outflow'}
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label>Category</label>
-                            <select
-                                value={formData.category_id}
-                                onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
-                            >
-                                <option value="">No Category</option>
-                                {categories.filter(cat => !cat.is_hidden).map(cat => (
-                                    <option key={cat.id} value={cat.id}>{cat.name}</option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
-
-                    <div className="form-group">
-                        <label>Memo (optional)</label>
-                        <input
-                            type="text"
-                            value={formData.memo}
-                            onChange={(e) => setFormData({ ...formData, memo: e.target.value })}
-                            placeholder="Add a note..."
-                            className="memo-input"
-                            maxLength={80}
-                        />
-                    </div>
-
-                </>
+            {/* Account - Show alone if pending */}
+            {isPending && (
+                <div className="form-group">
+                    <label>Account</label>
+                    <select
+                        value={formData.account_id}
+                        onChange={(e) => setFormData({ ...formData, account_id: e.target.value })}
+                        required
+                    >
+                        <option value="">Select Account</option>
+                        {accounts.filter(acc => !acc.is_hidden).map(acc => (
+                            <option key={acc.id} value={acc.id}>{acc.name}</option>
+                        ))}
+                    </select>
+                </div>
             )}
+
+            <div className="form-group">
+                <label>Flow Direction</label>
+                <div className="flow-toggle">
+                    <button
+                        type="button"
+                        className={`flow-btn outflow ${!formData.isInflow ? 'active' : ''}`}
+                        onClick={() => setFormData({ ...formData, isInflow: false })}
+                    >
+                        ⬇️ Outflow
+                    </button>
+                    <button
+                        type="button"
+                        className={`flow-btn inflow ${formData.isInflow ? 'active' : ''}`}
+                        onClick={() => setFormData({ ...formData, isInflow: true })}
+                    >
+                        ⬆️ Inflow
+                    </button>
+                </div>
+            </div>
+
+            <div className="form-row">
+                <div className="form-group">
+                    <label>Amount</label>
+                    <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        value={formData.amount}
+                        onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                        required
+                        placeholder="$0.00"
+                        className={formData.isInflow ? 'amount-inflow' : 'amount-outflow'}
+                    />
+                </div>
+                <div className="form-group">
+                    <label>Category</label>
+                    <select
+                        value={formData.category_id}
+                        onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                    >
+                        <option value="">No Category</option>
+                        {categories.filter(cat => !cat.is_hidden).map(cat => (
+                            <option key={cat.id} value={cat.id}>{cat.name}</option>
+                        ))}
+                    </select>
+                </div>
+            </div>
+
+            <div className="form-group">
+                <label>Memo (optional)</label>
+                <input
+                    type="text"
+                    value={formData.memo}
+                    onChange={(e) => setFormData({ ...formData, memo: e.target.value })}
+                    placeholder="Add a note..."
+                    className="memo-input"
+                    maxLength={80}
+                />
+            </div>
 
             <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={onCancel}>
                     Cancel
                 </button>
                 <button type="submit" className="btn btn-primary">
-                    {isReconciliation ? 'Create Reconciliation' : (transaction ? 'Save Changes' : 'Add Transaction')}
+                    {transaction ? 'Save Changes' : 'Add Transaction'}
                 </button>
             </div>
         </form>

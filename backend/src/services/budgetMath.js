@@ -174,15 +174,7 @@ export function buildDashboardData(db) {
         .filter(a => ['credit_card', 'loan'].includes(a.type))
         .map(shapeAccount);
 
-    // 6. Get last reconciliation date (most recent reconciliation point)
-    const lastReconciledRow = db.prepare(`
-        SELECT MAX(date) as last_date
-        FROM transactions
-        WHERE is_reconciliation_point = 1
-    `).get();
-    const lastReconciled = lastReconciledRow?.last_date || null;
-
-    // 7. Get total pending transaction count
+    // 6. Get total pending transaction count
     const pendingCountRow = db.prepare(`
         SELECT COUNT(*) as count
         FROM transactions
@@ -197,8 +189,7 @@ export function buildDashboardData(db) {
         pendingCount,
         categories: categoryData,
         assets,
-        liabilities,
-        lastReconciled
+        liabilities
     };
 }
 

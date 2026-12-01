@@ -123,6 +123,7 @@ export default function Configuration() {
             name: formData.get('name'),
             icon: categoryModal.icon,
             monthly_amount: parseFloat(formData.get('monthly_amount')) || 0,
+            fixed_funding: formData.get('fixed_funding') === 'on',
         };
 
         try {
@@ -544,6 +545,20 @@ export default function Configuration() {
                             defaultValue={categoryModal.category?.monthly_amount || ''}
                         />
                     </div>
+                    <div className="form-group">
+                        <label className="fixed-funding-toggle">
+                            <input
+                                name="fixed_funding"
+                                type="checkbox"
+                                defaultChecked={!!categoryModal.category?.fixed_funding}
+                            />
+                            <span>Add this amount every month</span>
+                        </label>
+                        <p className="fixed-funding-hint">
+                            For savings-style envelopes. Fund Categories adds the full amount each month
+                            instead of topping the balance up to it.
+                        </p>
+                    </div>
                     <div className="modal-actions">
                         <button type="button" className="btn btn-secondary" onClick={() => setCategoryModal({ open: false, category: null, icon: null })}>
                             Cancel
@@ -709,7 +724,7 @@ function CategoryCard({ category, onEdit, onToggleHidden, onDelete, onShowHistor
                 </h3>
                 {category.monthly_amount > 0 && (
                     <span className="monthly-amount">
-                        ${category.monthly_amount.toFixed(2)}/mo
+                        ${category.monthly_amount.toFixed(2)}/mo{category.fixed_funding ? ' · added monthly' : ''}
                     </span>
                 )}
             </div>

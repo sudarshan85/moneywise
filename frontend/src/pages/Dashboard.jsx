@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api/client.js';
 import { IconDisplay } from '../components/IconDisplay.jsx';
-import { formatCurrency, formatDate } from '../utils/format.js';
+import { formatCurrency } from '../utils/format.js';
 import './Dashboard.css';
 
 // Alert component for over-budget categories
@@ -200,7 +200,7 @@ export default function Dashboard() {
 
     if (!dashboardData) return null;
 
-    const { monthlyIncome, monthlySpent, pendingCount, categories, assets, liabilities, lastReconciled } = dashboardData;
+    const { monthlyIncome, monthlySpent, pendingCount, categories, assets, liabilities } = dashboardData;
 
     // Account order comes from the server (user-managed sort_order)
     const sortedAssets = assets;
@@ -226,12 +226,6 @@ export default function Dashboard() {
                         <div className="overview-value pending-count">{pendingCount}</div>
                     </div>
                 )}
-                <div className="overview-card reconciled">
-                    <div className="overview-label">Accounts last reconciled on</div>
-                    <div className="overview-value date">
-                        {lastReconciled ? formatDate(lastReconciled) : 'Never'}
-                    </div>
-                </div>
             </div>
 
             {/* Over Budget Alert */}

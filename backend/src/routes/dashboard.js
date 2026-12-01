@@ -105,14 +105,6 @@ router.get('/category/:id', (req, res) => {
             AND status = 'settled' AND amount < 0
         `).get(categoryId, startDate, endDate);
 
-        // Most recent reconciliation point (account-level feature; shown as context)
-        const lastReconciledRow = db.prepare(`
-            SELECT MAX(date) as last_date
-            FROM transactions
-            WHERE is_reconciliation_point = 1
-        `).get();
-        const lastReconciled = lastReconciledRow?.last_date || null;
-
         // Get recent transactions for this category (for expanded card view)
         const recentTransactions = db.prepare(`
             SELECT id, date, amount, memo, status, account_id
@@ -136,7 +128,6 @@ router.get('/category/:id', (req, res) => {
             spentLastMonth: Math.round(spentLastMonth.total * 100) / 100,
             transactionCount: txStats.count,
             avgPerTransaction: Math.round(txStats.avg * 100) / 100,
-            lastReconciled,
             recentTransactions
         });
     } catch (error) {

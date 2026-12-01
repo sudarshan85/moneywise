@@ -60,7 +60,7 @@ moneywise/
 - **System Categories**:
   - `MoneyPot`: Holds unallocated funds.
   - `Account Transfer`: Used for transfers between accounts.
-  - `Balance Change`: Used for adjustments/reconciliaton.
+  - `Balance Change`: Used for balance adjustments.
 - **Icons**:
   - Categories/Accounts use either emojis OR custom PNGs from `/frontend/public/icons/`.
   - Stored in DB as string: `"🍔"` or `"/icons/burger.png"`.
@@ -93,6 +93,12 @@ moneywise/
 - The Deficits tab (Aug 2026) was removed in Oct 2026; overspending analysis now
   happens in Claude through the MCP connector. Old cover transfers carry memos like
   `Cover Groceries deficit (Aug 2026)`, and the MCP envelope-move tool still writes them.
+- Reconciliation (marker rows, "Since Last Reconciliation" filter) was removed in
+  Dec 2026; a startup migration deletes old markers. The `is_reconciliation_point`
+  column survives on old databases but nothing reads it.
+- Auto-fund (`POST /api/transfers/auto-populate`) tops envelopes up to
+  `monthly_amount`, except `categories.fixed_funding = 1` envelopes (Anitha), which
+  get the full amount every month.
 - `computeCarriedForward` lives in `backend/src/utils/envelope.js` (used by the
   dashboard detail route).
 - See `FUTURE_WORK.md` for planned future features.

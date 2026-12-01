@@ -15,7 +15,6 @@ router.get('/', (req, res) => {
             startDate,
             endDate,
             memo_search,
-            since_reconciliation,
             limit = 100,
             offset = 0
         } = req.query;
@@ -65,25 +64,9 @@ router.get('/', (req, res) => {
             params.push(`%${memo_search.toLowerCase()}%`);
         }
 
-        // Filter to only show transactions since the last reconciliation point
-        if (since_reconciliation === 'true') {
-            // Find the most recent reconciliation point date
-            const lastReconciliation = db.prepare(`
-                SELECT date FROM transactions 
-                WHERE is_reconciliation_point = 1 AND date IS NOT NULL
-                ORDER BY date DESC LIMIT 1
-            `).get();
-
-            if (lastReconciliation) {
-                // Show transactions after reconciliation date, OR pending (no date)
-                query += ' AND (t.date > ? OR t.date IS NULL)';
-                params.push(lastReconciliation.date);
-            }
-        }
-
         // Order: pending transactions first (NULL dates), then by date descending
-        // Within the same date, reconciliation points come first, then by created_at descending
-        query += ' ORDER BY CASE WHEN t.date IS NULL THEN 0 ELSE 1 END, t.date DESC, t.is_reconciliation_point DESC, t.created_at DESC';
+        // Within the same date, newest created first
+        query += ' ORDER BY CASE WHEN t.date IS NULL THEN 0 ELSE 1 END, t.date DESC, t.created_at DESC';
         query += ' LIMIT ? OFFSET ?';
         // Clamp so non-numeric or hostile values can't bind NaN or explode the query
         const safeLimit = Math.min(Math.max(parseInt(limit) || 100, 1), 10000);
@@ -119,20 +102,6 @@ router.get('/', (req, res) => {
         if (memo_search) {
             countQuery += ' AND LOWER(t.memo) LIKE ?';
             countParams.push(`%${memo_search.toLowerCase()}%`);
-        }
-
-        // Apply same since_reconciliation filter to count
-        if (since_reconciliation === 'true') {
-            const lastReconciliation = db.prepare(`
-                SELECT date FROM transactions 
-                WHERE is_reconciliation_point = 1 AND date IS NOT NULL
-                ORDER BY date DESC LIMIT 1
-            `).get();
-
-            if (lastReconciliation) {
-                countQuery += ' AND (t.date > ? OR t.date IS NULL)';
-                countParams.push(lastReconciliation.date);
-            }
         }
 
         const { total } = db.prepare(countQuery).get(...countParams);
@@ -254,45 +223,6 @@ router.post('/', (req, res) => {
     } catch (error) {
         console.error('Error creating transaction:', error);
         res.status(500).json({ error: 'Failed to create transaction' });
-    }
-});
-
-// ==================== POST /api/transactions/reconciliation ====================
-// Create a global reconciliation marker (no account, amount = 0)
-router.post('/reconciliation', (req, res) => {
-    try {
-        const { date } = req.body;
-
-        // Only date is required
-        if (!date) {
-            return res.status(400).json({
-                error: 'Date is required for reconciliation'
-            });
-        }
-
-        const result = db.prepare(`
-            INSERT INTO transactions (date, amount, account_id, category_id, memo, status, type, is_reconciliation_point)
-            VALUES (?, 0, NULL, NULL, NULL, 'settled', 'regular', 1)
-        `).run(date);
-
-        const transaction = db.prepare(`
-            SELECT 
-                t.*,
-                a.name as account_name,
-                a.icon as account_icon,
-                a.type as account_type,
-                c.name as category_name,
-                c.icon as category_icon
-            FROM transactions t
-            LEFT JOIN accounts a ON t.account_id = a.id
-            LEFT JOIN categories c ON t.category_id = c.id
-            WHERE t.id = ?
-        `).get(result.lastInsertRowid);
-
-        res.status(201).json(transaction);
-    } catch (error) {
-        console.error('Error creating reconciliation:', error);
-        res.status(500).json({ error: 'Failed to create reconciliation' });
     }
 });
 
@@ -492,46 +422,6 @@ router.patch('/:id', (req, res) => {
     } catch (error) {
         console.error('Error updating transaction:', error);
         res.status(500).json({ error: 'Failed to update transaction' });
-    }
-});
-
-// ==================== PATCH /api/transactions/:id/toggle-reconciliation ====================
-// Toggle reconciliation point
-router.patch('/:id/toggle-reconciliation', (req, res) => {
-    try {
-        const id = req.params.id;
-
-        const existing = db.prepare('SELECT * FROM transactions WHERE id = ?').get(id);
-        if (!existing) {
-            return res.status(404).json({ error: 'Transaction not found' });
-        }
-
-        const newValue = existing.is_reconciliation_point ? 0 : 1;
-
-        db.prepare(`
-            UPDATE transactions 
-            SET is_reconciliation_point = ?, updated_at = CURRENT_TIMESTAMP 
-            WHERE id = ?
-        `).run(newValue, id);
-
-        const transaction = db.prepare(`
-            SELECT 
-                t.*,
-                a.name as account_name,
-                a.icon as account_icon,
-                a.type as account_type,
-                c.name as category_name,
-                c.icon as category_icon
-            FROM transactions t
-            LEFT JOIN accounts a ON t.account_id = a.id
-            LEFT JOIN categories c ON t.category_id = c.id
-            WHERE t.id = ?
-        `).get(id);
-
-        res.json(transaction);
-    } catch (error) {
-        console.error('Error toggling reconciliation:', error);
-        res.status(500).json({ error: 'Failed to toggle reconciliation' });
     }
 });
 

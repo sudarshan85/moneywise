@@ -36,7 +36,7 @@ Claude desktop version: look under **Settings → Connectors** (or Developer). T
 | `edit_moneywise_envelope_transfer` | Change an envelope transfer. | Ask |
 | `delete_moneywise_envelope_transfer` | Delete an envelope transfer. | Ask |
 | `create_moneywise_category` | Create an envelope. | Ask |
-| `update_moneywise_category` | Rename an envelope, change its target, or hide/unhide it. | Ask |
+| `update_moneywise_category` | Rename an envelope, change its target or funding mode (top-up vs fixed monthly), or hide/unhide it. | Ask |
 | `delete_moneywise_category` | Delete an envelope that has no rows. | Ask or Block |
 | `add_moneywise_icon` | Upload a new PNG icon (max 64 px, 20 KB) to the live app; usable at once. | Ask |
 | `delete_moneywise_icon` | Delete an uploaded icon that nothing uses. | Ask |

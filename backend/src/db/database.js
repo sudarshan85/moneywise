@@ -219,7 +219,8 @@ function migrateAccountSortOrder() {
     console.log('✅ Backfilled account sort order');
 }
 
-// Make account_id nullable for reconciliation transactions
+// Make account_id nullable (historically for reconciliation markers; kept so
+// old databases keep their shape)
 function migrateAccountIdNullable() {
     try {
         const columns = db.prepare("PRAGMA table_info(transactions)").all();
@@ -270,6 +271,29 @@ function migrateAccountIdNullable() {
 }
 
 // Initialize schema and seed data
+// Envelopes with fixed_funding = 1 get monthly_amount added every auto-fund,
+// whatever their balance (savings-style contributions), instead of a top-up.
+function migrateFixedFunding() {
+    const columns = db.prepare("PRAGMA table_info(categories)").all();
+    if (!columns.some(c => c.name === 'fixed_funding')) {
+        db.exec(`ALTER TABLE categories ADD COLUMN fixed_funding INTEGER DEFAULT 0`);
+        console.log('✅ Added fixed_funding column to categories');
+    }
+}
+
+// Reconciliation was removed (Dec 2026). Drop its zero-amount marker rows; the
+// is_reconciliation_point column stays on old databases but nothing reads it.
+function removeReconciliationMarkers() {
+    const columns = db.prepare("PRAGMA table_info(transactions)").all();
+    if (!columns.some(c => c.name === 'is_reconciliation_point')) return;
+    const { changes } = db.prepare(`
+        DELETE FROM transactions
+        WHERE is_reconciliation_point = 1 AND amount = 0 AND account_id IS NULL
+    `).run();
+    db.prepare(`UPDATE transactions SET is_reconciliation_point = 0 WHERE is_reconciliation_point = 1`).run();
+    if (changes > 0) console.log(`✅ Removed ${changes} reconciliation marker(s)`);
+}
+
 export function initializeDatabase() {
     const schemaPath = path.join(__dirname, 'schema.sql');
     const schema = fs.readFileSync(schemaPath, 'utf-8');
@@ -283,7 +307,7 @@ export function initializeDatabase() {
     // Add in_moneypot column to accounts if it doesn't exist
     migrateAccountsMoneyPot();
 
-    // Make account_id nullable for reconciliation transactions
+    // Make account_id nullable (legacy)
     migrateAccountIdNullable();
 
     // Add covering indexes for aggregate queries
@@ -294,6 +318,12 @@ export function initializeDatabase() {
 
     // Backfill account display order (one-time)
     migrateAccountSortOrder();
+
+    // Per-envelope fixed monthly contribution flag
+    migrateFixedFunding();
+
+    // Reconciliation feature removed: clear its marker rows
+    removeReconciliationMarkers();
 
     // Always ensure Balance Change has the correct icon
     db.prepare(`UPDATE categories SET icon = '/icons/balance_change.png' WHERE name = 'Balance Change' AND is_system = 1`).run();

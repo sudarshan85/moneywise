@@ -100,7 +100,12 @@ Groceries $1,100 · Education $900 · Household $300 · HOA $268 · Electric Bil
 Cell Phone $155 · Kids $150 · Gym $110 · Dining Out $100 · Natural Gas $100 ·
 Water $100 · Internet $75 · Pest Control $39.69 · Gasoline $30
 
-**Funded on demand (target = 0):** Anitha, Vishnu, Auto Maintenance, Home
+**Fixed monthly contribution (`fixed_funding = 1`):** Anitha, $300/month from
+January 2027. Her money sits in RH Savings (she no longer has a separate account),
+so this envelope is a savings pot, not a spending budget: it grows month to month.
+Until December 2026 she got about $3,600 once a year in January instead.
+
+**Funded on demand (target = 0):** Vishnu, Auto Maintenance, Home
 Maintenance, Insurance, Invest, Medical, Misc, Sports, and Kovil (hidden). Anitha
 and Vishnu are per-person envelopes; ask Sudarshan if their purpose matters.
 
@@ -122,7 +127,8 @@ of each month with the memo `Income` (once `Salary`).
 - **Dashboard** — every envelope's available balance for the current month, plus
   accounts split into assets and liabilities, with pending charges shown.
 - **Transactions** — the ledger, with filters (account, category, status, dates,
-  memo search). By default it shows transactions since the last reconciliation point.
+  memo search). There is no reconciliation feature (removed Dec 2026); balances are
+  checked against the real accounts through this connector instead.
 - **Transfers** — envelope-to-envelope moves, and the monthly **Fund Categories**
   button.
 - **Configuration** — accounts, categories, targets, income, backups.
@@ -162,7 +168,10 @@ exactly the amount that brings the envelope back up to its target:
 Auto Funded amount = monthly_amount − current envelope balance
 ```
 
-Consequences:
+Exception: an envelope with `fixed_funding = 1` (Anitha) gets the full
+`monthly_amount` every month whatever its balance, so it accumulates.
+
+Consequences for the top-up envelopes:
 - If an envelope had money left over, its Auto Funded amount is **smaller** than the
   target. Example: in August 2026 Kids carried over $105.26, so it was funded
   $44.74, making $150.
@@ -220,9 +229,9 @@ SQLite. Main tables:
 
 | Table | What a row is | Key columns |
 |---|---|---|
-| `transactions` | One money movement on one account | `date` (NULL if pending), `amount` (negative = money out), `account_id`, `category_id`, `memo`, `status` (`settled`/`pending`), `is_reconciliation_point` |
+| `transactions` | One money movement on one account | `date` (NULL if pending), `amount` (negative = money out), `account_id`, `category_id`, `memo`, `status` (`settled`/`pending`) |
 | `category_transfers` | Money moved between envelopes | `date`, `from_category_id`, `to_category_id`, `amount` (always positive), `memo` (`Auto Funded` = monthly funding) |
-| `categories` | An envelope | `name`, `monthly_amount` (current target only, no history), `is_system`, `is_hidden` |
+| `categories` | An envelope | `name`, `monthly_amount` (current target only, no history), `fixed_funding` (1 = add the amount every month, not top up), `is_system`, `is_hidden` |
 | `accounts` | A real-world account | `name`, `type`, `in_moneypot` (1 = on-budget), `is_hidden` |
 | `app_settings` | Key/value settings | `monthly_income`, `last_fund_date` |
 
@@ -241,8 +250,6 @@ SQLite. Main tables:
   - Loan payments: the checking side is the full payment (`Account Transfer`); the
     loan side is a separate `Balance Change` for the principal only, so the two
     amounts differ.
-  - Reconciliation points mark dates when balances were checked against the real
-    accounts; the latest is Aug 15, 2026.
 
 ## 7. What an agent must know before analyzing this data
 
@@ -262,7 +269,8 @@ These are the traps. Each one produces confidently wrong answers if ignored.
 
 3. **What was budgeted for a past month = that month's `Auto Funded` transfers,
    never `monthly_amount`.** `monthly_amount` is only today's target, and Auto Funded
-   is a top-up that depends on the leftover (§5). January and June 2026 were funded
+   is a top-up that depends on the leftover (§5), except for `fixed_funding`
+   envelopes, which get the flat amount. January and June 2026 were funded
    manually and have no `Auto Funded` rows. For "what was the plan" in a month,
    the effective budget is roughly *carried forward + Auto Funded* (≈ the target at
    the time).

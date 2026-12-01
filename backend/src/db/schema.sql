@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS categories (
     name TEXT NOT NULL,
     icon TEXT,
     monthly_amount REAL DEFAULT 0,
+    fixed_funding INTEGER DEFAULT 0, -- 1 = auto-fund adds monthly_amount every month instead of topping up to it
     is_system INTEGER DEFAULT 0,
     is_hidden INTEGER DEFAULT 0,
     sort_order INTEGER DEFAULT 0,
@@ -55,7 +56,6 @@ CREATE TABLE IF NOT EXISTS transactions (
     status TEXT NOT NULL CHECK(status IN ('settled', 'pending')) DEFAULT 'settled',
     type TEXT NOT NULL CHECK(type IN ('regular', 'account_transfer', 'balance_adjustment', 'starting_balance')) DEFAULT 'regular',
     transfer_pair_id INTEGER,
-    is_reconciliation_point INTEGER DEFAULT 0,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (account_id) REFERENCES accounts(id),

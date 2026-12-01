@@ -126,8 +126,8 @@ router.post('/import', (req, res) => {
 
         // Import categories (skip system categories)
         const insertCategory = db.prepare(`
-            INSERT OR IGNORE INTO categories (name, icon, monthly_amount, is_system, is_hidden, sort_order)
-            VALUES (?, ?, ?, 0, ?, ?)
+            INSERT OR IGNORE INTO categories (name, icon, monthly_amount, fixed_funding, is_system, is_hidden, sort_order)
+            VALUES (?, ?, ?, ?, 0, ?, ?)
         `);
 
         const maxSortCat = db.prepare('SELECT COALESCE(MAX(sort_order), 0) as max FROM categories').get().max;
@@ -141,6 +141,7 @@ router.post('/import', (req, res) => {
                         cat.name,
                         cat.icon,
                         cat.monthly_amount || 0,
+                        cat.fixed_funding ? 1 : 0,
                         cat.is_hidden || 0,
                         cat.sort_order || catSort++
                     );
@@ -157,8 +158,8 @@ router.post('/import', (req, res) => {
 
         // Import transactions
         const insertTransaction = db.prepare(`
-            INSERT INTO transactions (date, amount, account_id, category_id, memo, status, type, transfer_pair_id, is_reconciliation_point, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO transactions (date, amount, account_id, category_id, memo, status, type, transfer_pair_id, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
 
         // Build old account/category ID to name maps for transaction lookup
@@ -178,6 +179,8 @@ router.post('/import', (req, res) => {
 
         if (transactionsData?.length) {
             for (const txn of transactionsData) {
+                // Old backups may hold reconciliation markers (feature removed Dec 2026)
+                if (txn.is_reconciliation_point) continue;
                 try {
                     // Map old account_id to new account_id via name
                     const accountName = oldAccIdToName[txn.account_id];
@@ -204,7 +207,6 @@ router.post('/import', (req, res) => {
                         txn.status || 'settled',
                         txn.type || 'regular',
                         null, // transfer_pair_id - don't preserve as IDs change
-                        txn.is_reconciliation_point || 0,
                         txn.created_at || new Date().toISOString(),
                         txn.updated_at || new Date().toISOString()
                     );
