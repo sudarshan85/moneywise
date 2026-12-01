@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../api/client.js';
 import { IconDisplay } from '../components/IconDisplay.jsx';
 import { formatCurrency } from '../utils/format.js';
+import { accentClass, byAccentOrder, isAccented, isShownOnDashboard } from '../utils/dashboardCategories.js';
 import './Dashboard.css';
 
 // Alert component for over-budget categories
@@ -19,7 +20,10 @@ function OverBudgetAlert({ count }) {
 
 // ==================== CATEGORY CARD ====================
 function CategoryCard({ category, isExpanded, onToggle, categoryDetails }) {
-    const { name, icon, available, monthlyAmount, activity, pendingActivity, carriedForward } = category;
+    const { name, icon, available, activity, pendingActivity, carriedForward, fixedFunding } = category;
+    // Fixed-funding envelopes are savings pots: their monthly amount is a
+    // contribution, not a spending budget, so show them like unbudgeted ones.
+    const monthlyAmount = fixedFunding ? 0 : category.monthlyAmount;
 
     // Calculate progress percentage (how much spent out of budget)
     const spent = Math.abs(activity); // Activity is negative for spending
@@ -35,7 +39,7 @@ function CategoryCard({ category, isExpanded, onToggle, categoryDetails }) {
     else if (isLowBudget) cardState = 'low-budget';
 
     return (
-        <div className={`category-card ${cardState} ${isExpanded ? 'expanded' : ''}`}>
+        <div className={`category-card ${cardState} ${accentClass(name)} ${isExpanded ? 'expanded' : ''}`}>
             <div
                 className="card-main"
                 onClick={onToggle}
@@ -205,6 +209,17 @@ export default function Dashboard() {
     // Account order comes from the server (user-managed sort_order)
     const sortedAssets = assets;
 
+    const shownCategories = categories.filter(isShownOnDashboard);
+    const renderCard = (cat) => (
+        <CategoryCard
+            key={cat.id}
+            category={cat}
+            isExpanded={expandedCardId === cat.id}
+            onToggle={() => handleCardToggle(cat.id)}
+            categoryDetails={cardTransactions[cat.id]}
+        />
+    );
+
     // Count over-budget categories
     const overBudgetCount = categories.filter(c => c.available < 0).length;
 
@@ -303,15 +318,11 @@ export default function Dashboard() {
                 {/* Right Panel - Category Card Grid */}
                 <div className="categories-column">
                     <div className="category-card-grid">
-                        {categories.map(cat => (
-                            <CategoryCard
-                                key={cat.id}
-                                category={cat}
-                                isExpanded={expandedCardId === cat.id}
-                                onToggle={() => handleCardToggle(cat.id)}
-                                categoryDetails={cardTransactions[cat.id]}
-                            />
-                        ))}
+                        {shownCategories.filter(c => !isAccented(c)).map(renderCard)}
+                    </div>
+                    {/* Per-person envelopes: their own row, always last */}
+                    <div className="category-card-grid accent-row">
+                        {shownCategories.filter(isAccented).sort(byAccentOrder).map(renderCard)}
                     </div>
                 </div>
             </div>

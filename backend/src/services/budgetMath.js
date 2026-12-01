@@ -99,7 +99,7 @@ export function buildDashboardData(db) {
 
     // 3. Assemble category cards
     const categories = db.prepare(`
-        SELECT id, name, icon, monthly_amount
+        SELECT id, name, icon, monthly_amount, fixed_funding
         FROM categories
         WHERE is_system = 0 AND is_hidden = 0
     `).all();
@@ -124,19 +124,22 @@ export function buildDashboardData(db) {
             activity: Math.round(activity * 100) / 100,
             pendingActivity: Math.round(pending * 100) / 100,
             monthlyAmount: cat.monthly_amount,
+            fixedFunding: !!cat.fixed_funding,
             carriedForward: Math.round(carriedForward * 100) / 100,
             isOverBudget: available < 0
         };
     });
 
     // Order: budgeted categories first, then tiered by this month's tx count
-    // (>=3, 1-2, 0), then by spent amount desc, then by name
+    // (>=3, 1-2, 0), then by spent amount desc, then by name. Fixed-funding
+    // envelopes (savings pots like Anitha) sort with the on-demand ones.
+    const isBudgeted = (c) => c.monthlyAmount > 0 && !c.fixedFunding;
     const tierOf = (id) => {
         const cnt = monthStats[id]?.cnt || 0;
         return cnt >= 3 ? 0 : cnt >= 1 ? 1 : 2;
     };
     categoryData.sort((a, b) =>
-        (a.monthlyAmount > 0 ? 0 : 1) - (b.monthlyAmount > 0 ? 0 : 1)
+        (isBudgeted(a) ? 0 : 1) - (isBudgeted(b) ? 0 : 1)
         || tierOf(a.id) - tierOf(b.id)
         || (monthStats[b.id]?.spent || 0) - (monthStats[a.id]?.spent || 0)
         || a.name.localeCompare(b.name)

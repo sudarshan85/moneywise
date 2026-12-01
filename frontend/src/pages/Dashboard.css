@@ -144,6 +144,10 @@
     min-width: 0;
 }
 
+.category-card-grid.accent-row {
+    margin-top: var(--space-md);
+}
+
 /* Account Panels (kept from original) */
 .account-panel {
     border-radius: var(--radius-lg);
@@ -321,6 +325,41 @@
 .category-card.over-budget {
     border-left: 4px solid #EF4444;
     background: linear-gradient(135deg, #FEF2F2 0%, var(--bg-card) 50%);
+}
+
+/* Per-person envelopes (see utils/dashboardCategories.js): a colored ring,
+   tinted wash and colored name so they stand out wherever they sort. The
+   left border still shows the budget state. */
+.category-card.accent-anitha,
+.category-card.accent-vishnu {
+    box-shadow: 0 0 0 2px var(--accent), var(--shadow-sm);
+}
+
+/* Over budget keeps its red wash */
+.category-card.accent-anitha:not(.over-budget),
+.category-card.accent-vishnu:not(.over-budget) {
+    background: linear-gradient(135deg, var(--accent-wash) 0%, var(--bg-card) 90%);
+}
+
+.category-card.accent-anitha:hover,
+.category-card.accent-vishnu:hover {
+    box-shadow: 0 0 0 2px var(--accent), var(--shadow-md);
+}
+
+.category-card.accent-anitha .card-name,
+.category-card.accent-vishnu .card-name {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.category-card.accent-anitha {
+    --accent: #DB2777;
+    --accent-wash: rgba(219, 39, 119, 0.2);
+}
+
+.category-card.accent-vishnu {
+    --accent: #4F46E5;
+    --accent-wash: rgba(79, 70, 229, 0.2);
 }
 
 /* Card Main (clickable area) */
