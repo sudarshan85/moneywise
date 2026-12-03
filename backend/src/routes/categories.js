@@ -152,16 +152,16 @@ router.get('/:id', (req, res) => {
 // POST /api/categories - Create new category
 router.post('/', (req, res) => {
     try {
-        const { name, icon, monthly_amount, fixed_funding } = req.body;
+        const { name, icon, monthly_amount, fixed_funding, on_dashboard } = req.body;
 
         if (!name) {
             return res.status(400).json({ error: 'Name is required' });
         }
 
         const result = db.prepare(`
-            INSERT INTO categories (name, icon, monthly_amount, fixed_funding, sort_order)
-            VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM categories WHERE is_system = 0))
-        `).run(name, icon || null, monthly_amount || 0, fixed_funding ? 1 : 0);
+            INSERT INTO categories (name, icon, monthly_amount, fixed_funding, on_dashboard, sort_order)
+            VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM categories WHERE is_system = 0))
+        `).run(name, icon || null, monthly_amount || 0, fixed_funding ? 1 : 0, on_dashboard ? 1 : 0);
 
         const category = db.prepare('SELECT * FROM categories WHERE id = ?').get(result.lastInsertRowid);
         res.status(201).json(category);
@@ -174,7 +174,7 @@ router.post('/', (req, res) => {
 // PATCH /api/categories/:id - Update category (tracks renames)
 router.patch('/:id', (req, res) => {
     try {
-        const { name, icon, monthly_amount, fixed_funding, is_hidden, sort_order } = req.body;
+        const { name, icon, monthly_amount, fixed_funding, on_dashboard, is_hidden, sort_order } = req.body;
         const id = req.params.id;
 
         const existing = db.prepare('SELECT * FROM categories WHERE id = ?').get(id);
@@ -213,6 +213,10 @@ router.patch('/:id', (req, res) => {
         if (fixed_funding !== undefined) {
             updates.push('fixed_funding = ?');
             values.push(fixed_funding ? 1 : 0);
+        }
+        if (on_dashboard !== undefined) {
+            updates.push('on_dashboard = ?');
+            values.push(on_dashboard ? 1 : 0);
         }
         if (is_hidden !== undefined && !existing.is_system) {
             updates.push('is_hidden = ?');

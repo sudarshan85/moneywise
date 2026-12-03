@@ -281,6 +281,16 @@ function migrateFixedFunding() {
     }
 }
 
+// Temporary/ad-hoc envelopes the user pins to the dashboard. The core monthly
+// envelopes and Anitha/Vishnu are placed by the frontend regardless.
+function migrateOnDashboard() {
+    const columns = db.prepare("PRAGMA table_info(categories)").all();
+    if (!columns.some(c => c.name === 'on_dashboard')) {
+        db.exec(`ALTER TABLE categories ADD COLUMN on_dashboard INTEGER DEFAULT 0`);
+        console.log('✅ Added on_dashboard column to categories');
+    }
+}
+
 // Reconciliation was removed (Dec 2026). Drop its zero-amount marker rows; the
 // is_reconciliation_point column stays on old databases but nothing reads it.
 function removeReconciliationMarkers() {
@@ -321,6 +331,9 @@ export function initializeDatabase() {
 
     // Per-envelope fixed monthly contribution flag
     migrateFixedFunding();
+
+    // Per-envelope "show on dashboard" flag (temporary envelopes)
+    migrateOnDashboard();
 
     // Reconciliation feature removed: clear its marker rows
     removeReconciliationMarkers();

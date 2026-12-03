@@ -1,5 +1,10 @@
 /* Dashboard Page Styles */
 
+/* The dashboard uses more of wide screens than the other pages */
+.main-content:has(.dashboard) {
+    max-width: 1760px;
+}
+
 .dashboard {
     display: flex;
     flex-direction: column;
@@ -37,64 +42,11 @@
     font-size: 2rem;
 }
 
-/* Budget Overview Cards */
-.budget-overview {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: var(--space-md);
-}
-
-.overview-card {
-    background: var(--bg-card);
-    border-radius: var(--radius-lg);
-    padding: var(--space-lg);
-    box-shadow: var(--shadow-sm);
-    border: 1px solid var(--border-light);
-    position: relative;
-    overflow: hidden;
-}
-
-.overview-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-}
-
-.overview-card.income::before {
-    background: linear-gradient(90deg, #22C55E, #4ADE80);
-}
-
-.overview-card.spent::before {
-    background: linear-gradient(90deg, #EF4444, #F87171);
-}
-
-.overview-card.pending::before {
-    background: linear-gradient(90deg, #F59E0B, #FBBF24);
-}
-
-.pending-count {
-    color: #D97706;
-}
-
-.overview-label {
+/* Pending note (replaces the old overview cards) */
+.pending-note {
     font-size: var(--font-size-sm);
-    color: var(--text-secondary);
+    color: #B45309;
     font-weight: 500;
-    margin-bottom: var(--space-xs);
-}
-
-.overview-value {
-    font-size: var(--font-size-2xl);
-    font-weight: 700;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
-}
-
-.overview-value.negative {
-    color: var(--color-expense);
 }
 
 /* Over Budget Alert */
@@ -129,7 +81,7 @@
 /* ==================== NEW: Dashboard Grid V2 ==================== */
 .dashboard-grid-v2 {
     display: grid;
-    grid-template-columns: 380px 1fr;
+    grid-template-columns: 340px 1fr;
     gap: var(--space-lg);
     align-items: start;
 }
@@ -144,7 +96,7 @@
     min-width: 0;
 }
 
-.category-card-grid.accent-row {
+.categories-column .category-card-grid + .category-card-grid {
     margin-top: var(--space-md);
 }
 
@@ -202,14 +154,14 @@
 }
 
 .account-list {
-    padding: var(--space-md);
+    padding: var(--space-sm);
 }
 
 .account-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: var(--space-sm) var(--space-md);
+    padding: 6px var(--space-sm);
     border-radius: var(--radius-sm);
     transition: background var(--transition-fast);
 }
@@ -222,7 +174,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-base);
     font-weight: 500;
     color: var(--text-primary);
     white-space: nowrap;
@@ -233,8 +185,8 @@
 }
 
 .account-icon {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     object-fit: contain;
     flex-shrink: 0;
 }
@@ -254,7 +206,7 @@
 
 /* Main balance styling */
 .account-balance-main {
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-lg);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -287,9 +239,15 @@
 /* ==================== CATEGORY CARD GRID ==================== */
 .category-card-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: var(--space-md);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
     align-items: start;
+}
+
+@media (max-width: 1280px) {
+    .category-card-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
 }
 
 /* Category Card */
@@ -364,7 +322,7 @@
 
 /* Card Main (clickable area) */
 .card-main {
-    padding: var(--space-md);
+    padding: 14px;
     cursor: pointer;
     position: relative;
 }
@@ -373,7 +331,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    margin-bottom: var(--space-sm);
+    margin-bottom: 6px;
 }
 
 .card-icon {
@@ -381,13 +339,13 @@
 }
 
 .category-icon-large {
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     object-fit: contain;
 }
 
 .category-icon-large.emoji-icon {
-    font-size: 1.75rem;
+    font-size: 1.5rem;
     line-height: 1;
 }
 
@@ -406,53 +364,109 @@
     opacity: 0.8;
 }
 
-/* Card Amount - Hero Metric */
-.card-amount {
-    text-align: center;
-    padding: var(--space-sm) 0;
+/* Card Figures: spent and left, equally prominent. Sized from the card's
+   width so cents fit in narrow columns. */
+.card-main {
+    container-type: inline-size;
 }
 
-.warning-icon {
-    margin-right: 0.25rem;
+.card-figures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-xs);
 }
 
-.remaining-value {
-    font-size: 1.75rem;
-    font-weight: 700;
-    color: #16A34A;
-    font-variant-numeric: tabular-nums;
-    display: block;
+.card-figure {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 }
 
-.remaining-value.negative {
-    color: #DC2626;
+.card-figure + .card-figure {
+    text-align: right;
 }
 
-.remaining-value.low-budget {
-    color: #D97706 !important;
-}
-
-.remaining-value.zero {
-    color: var(--text-primary);
-}
-
-.remaining-label {
-    font-size: var(--font-size-xs);
+.figure-label {
+    font-size: 0.8rem;
     color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
 
+.figure-value {
+    font-size: clamp(1.05rem, 10.5cqi, 1.75rem);
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.figure-value.spent {
+    color: var(--text-primary);
+}
+
+.figure-value.left {
+    color: #16A34A;
+}
+
+.figure-value.left.low-budget {
+    color: #D97706;
+}
+
+.figure-value.left.over-budget {
+    color: #DC2626;
+}
+
+.figure-value.left.zero {
+    color: var(--text-primary);
+}
+
 /* Card Progress */
 .card-progress {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
     margin-top: var(--space-sm);
 }
 
+.card-progress .progress-bar-mini {
+    flex: 1;
+}
+
 .progress-bar-mini {
-    height: 8px;
+    position: relative;
+    height: 10px;
     background: var(--bg-tertiary);
     border-radius: var(--radius-full);
-    overflow: hidden;
+}
+
+/* Where an even spend through the month would put the bar today */
+.pace-tick {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--text-primary);
+    opacity: 0.55;
+    border-radius: 1px;
+}
+
+.progress-percent {
+    min-width: 2.6em;
+    text-align: right;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-percent.low-budget {
+    color: #D97706;
+}
+
+.progress-percent.over-budget {
+    color: #DC2626;
 }
 
 .progress-fill-mini {
@@ -471,40 +485,6 @@
 
 .progress-fill-mini.over-budget {
     background: linear-gradient(90deg, #EF4444, #F87171);
-}
-
-/* Large progress text for spent/allocated */
-.progress-text-large {
-    font-size: var(--font-size-base);
-    text-align: center;
-    margin-top: var(--space-sm);
-    font-weight: 500;
-}
-
-.progress-text-large .spent-amount {
-    font-weight: 700;
-    font-size: 1.1rem;
-}
-
-.progress-text-large .spent-amount.healthy {
-    color: #16A34A;
-}
-
-.progress-text-large .spent-amount.low-budget {
-    color: #D97706;
-}
-
-.progress-text-large .spent-amount.over-budget {
-    color: #DC2626;
-}
-
-.progress-text-large .separator {
-    color: var(--text-muted);
-    margin: 0 4px;
-}
-
-.progress-text-large .allocated-amount {
-    color: var(--text-secondary);
 }
 
 /* Expand Hint */
@@ -615,15 +595,11 @@
     }
 
     .category-card-grid {
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
     }
 }
 
 @media (max-width: 768px) {
-    .budget-overview {
-        grid-template-columns: 1fr 1fr;
-    }
-
     .accounts-column {
         grid-template-columns: 1fr;
     }
@@ -632,9 +608,3 @@
         grid-template-columns: 1fr;
     }
 }
-
-@media (max-width: 480px) {
-    .budget-overview {
-        grid-template-columns: 1fr;
-    }
-}

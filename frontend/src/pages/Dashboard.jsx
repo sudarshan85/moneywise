@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../api/client.js';
 import { IconDisplay } from '../components/IconDisplay.jsx';
 import { formatCurrency } from '../utils/format.js';
-import { accentClass, byAccentOrder, isAccented, isShownOnDashboard } from '../utils/dashboardCategories.js';
+import { accentClass, dashboardSections } from '../utils/dashboardCategories.js';
 import './Dashboard.css';
 
 // Alert component for over-budget categories
@@ -19,24 +19,35 @@ function OverBudgetAlert({ count }) {
 }
 
 // ==================== CATEGORY CARD ====================
-function CategoryCard({ category, isExpanded, onToggle, categoryDetails }) {
-    const { name, icon, available, activity, pendingActivity, carriedForward, fixedFunding } = category;
-    // Fixed-funding envelopes are savings pots: their monthly amount is a
-    // contribution, not a spending budget, so show them like unbudgeted ones.
-    const monthlyAmount = fixedFunding ? 0 : category.monthlyAmount;
+// Spending this far ahead of the month (percentage points) turns the bar amber.
+const PACE_TOLERANCE = 10;
 
-    // Calculate progress percentage (how much spent out of budget)
-    const spent = Math.abs(activity); // Activity is negative for spending
-    const percentUsed = monthlyAmount > 0 ? Math.min(100, Math.max(0, (spent / monthlyAmount) * 100)) : 0;
+// Fraction of the current month that has passed, counting today (Dec 3 = 3/31).
+function monthPace(now = new Date()) {
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    return { day: now.getDate(), daysInMonth, percent: (now.getDate() / daysInMonth) * 100 };
+}
 
-    // Determine card state
+function CategoryCard({ category, pace, isExpanded, onToggle, categoryDetails }) {
+    const { name, icon, available, activity, pendingActivity, carriedForward, fixedFunding, monthlyAmount } = category;
+
+    // Spent = this month's net outflow; refunds can make activity positive.
+    const spent = Math.max(0, -activity);
+    // What the envelope had to work with this month: carried forward plus
+    // funding, i.e. today's balance plus what has gone out.
+    const base = available + spent;
+    const percentUsed = base > 0 ? (spent / base) * 100 : (spent > 0 ? 100 : 0);
+
+    // Only monthly-budget envelopes are judged against the calendar; savings
+    // pots (fixed funding) and temporary envelopes are not.
+    const paced = monthlyAmount > 0 && !fixedFunding;
     const isOverBudget = available < 0;
-    const isLowBudget = !isOverBudget && monthlyAmount > 0 && (available / monthlyAmount) < 0.2;
+    const isAheadOfPace = !isOverBudget && paced && percentUsed > pace.percent + PACE_TOLERANCE;
     const hasPending = pendingActivity !== 0;
 
     let cardState = 'healthy';
     if (isOverBudget) cardState = 'over-budget';
-    else if (isLowBudget) cardState = 'low-budget';
+    else if (isAheadOfPace) cardState = 'low-budget';
 
     return (
         <div className={`category-card ${cardState} ${accentClass(name)} ${isExpanded ? 'expanded' : ''}`}>
@@ -52,7 +63,7 @@ function CategoryCard({ category, isExpanded, onToggle, categoryDetails }) {
                 role="button"
                 tabIndex={0}
                 aria-expanded={isExpanded}
-                aria-label={`${name}, ${formatCurrency(available)} remaining`}
+                aria-label={`${name}, ${formatCurrency(spent)} spent, ${formatCurrency(available)} left`}
             >
                 <div className="card-header">
                     <div className="card-icon">
@@ -62,30 +73,42 @@ function CategoryCard({ category, isExpanded, onToggle, categoryDetails }) {
                     {hasPending && <span className="pending-badge" title="Has pending transactions">🅿️</span>}
                 </div>
 
-                <div className="card-amount">
-                    {isOverBudget && <span className="warning-icon">⚠️</span>}
-                    <span className={`remaining-value ${isOverBudget ? 'negative' : isLowBudget ? 'low-budget' : available === 0 ? 'zero' : ''}`}>
-                        {formatCurrency(available)}
-                    </span>
-                    <span className="remaining-label">remaining</span>
+                <div className="card-figures">
+                    <div className="card-figure">
+                        <span className="figure-label">Spent</span>
+                        <span className="figure-value spent">{formatCurrency(spent)}</span>
+                    </div>
+                    <div className="card-figure">
+                        <span className="figure-label">Left</span>
+                        <span className={`figure-value left ${cardState} ${available === 0 ? 'zero' : ''}`}>
+                            {formatCurrency(available)}
+                        </span>
+                    </div>
                 </div>
 
-                <div className="card-progress">
+                <div
+                    className="card-progress"
+                    title={`${formatCurrency(spent)} spent of ${formatCurrency(Math.max(0, base))} this month`}
+                >
                     <div className="progress-bar-mini">
                         <div
                             className={`progress-fill-mini ${cardState}`}
                             style={{ width: `${Math.min(100, percentUsed)}%` }}
                         />
-                    </div>
-                    <div className="progress-text-large">
-                        <span className={`spent-amount ${cardState}`}>{formatCurrency(spent)}</span>
-                        {monthlyAmount > 0 && (
-                            <>
-                                <span className="separator"> / </span>
-                                <span className="allocated-amount">{formatCurrency(monthlyAmount)}</span>
-                            </>
+                        {paced && (
+                            <div
+                                className="pace-tick"
+                                style={{ left: `${pace.percent}%` }}
+                                title={`Day ${pace.day} of ${pace.daysInMonth}: spending evenly would put you here`}
+                            />
                         )}
                     </div>
+                    <span
+                        className={`progress-percent ${cardState}`}
+                        title={isAheadOfPace ? `Ahead of pace: ${Math.round(pace.percent)}% of the month has passed` : undefined}
+                    >
+                        {Math.round(percentUsed)}%
+                    </span>
                 </div>
 
                 <div className="card-expand-hint">
@@ -204,16 +227,18 @@ export default function Dashboard() {
 
     if (!dashboardData) return null;
 
-    const { monthlyIncome, monthlySpent, pendingCount, categories, assets, liabilities } = dashboardData;
+    const { pendingCount, categories, assets, liabilities } = dashboardData;
 
     // Account order comes from the server (user-managed sort_order)
     const sortedAssets = assets;
 
-    const shownCategories = categories.filter(isShownOnDashboard);
+    const sections = dashboardSections(categories);
+    const pace = monthPace();
     const renderCard = (cat) => (
         <CategoryCard
             key={cat.id}
             category={cat}
+            pace={pace}
             isExpanded={expandedCardId === cat.id}
             onToggle={() => handleCardToggle(cat.id)}
             categoryDetails={cardTransactions[cat.id]}
@@ -225,23 +250,11 @@ export default function Dashboard() {
 
     return (
         <div className="dashboard">
-            {/* Budget Overview Cards */}
-            <div className="budget-overview">
-                <div className="overview-card income">
-                    <div className="overview-label">Monthly Income</div>
-                    <div className="overview-value">{formatCurrency(monthlyIncome)}</div>
+            {pendingCount > 0 && (
+                <div className="pending-note">
+                    🅿️ {pendingCount} pending {pendingCount === 1 ? 'transaction' : 'transactions'}
                 </div>
-                <div className="overview-card spent">
-                    <div className="overview-label">Spent This Month</div>
-                    <div className="overview-value">{formatCurrency(monthlySpent)}</div>
-                </div>
-                {pendingCount > 0 && (
-                    <div className="overview-card pending">
-                        <div className="overview-label">Pending Transactions</div>
-                        <div className="overview-value pending-count">{pendingCount}</div>
-                    </div>
-                )}
-            </div>
+            )}
 
             {/* Over Budget Alert */}
             <OverBudgetAlert count={overBudgetCount} />
@@ -317,13 +330,14 @@ export default function Dashboard() {
 
                 {/* Right Panel - Category Card Grid */}
                 <div className="categories-column">
-                    <div className="category-card-grid">
-                        {shownCategories.filter(c => !isAccented(c)).map(renderCard)}
-                    </div>
-                    {/* Per-person envelopes: their own row, always last */}
-                    <div className="category-card-grid accent-row">
-                        {shownCategories.filter(isAccented).sort(byAccentOrder).map(renderCard)}
-                    </div>
+                    {/* Fixed rows: core monthly envelopes, then temporary ones, then Anitha and Vishnu */}
+                    {Object.entries(sections)
+                        .filter(([, row]) => row.length > 0)
+                        .map(([section, row]) => (
+                            <div key={section} className="category-card-grid">
+                                {row.map(renderCard)}
+                            </div>
+                        ))}
                 </div>
             </div>
         </div>

@@ -1,24 +1,35 @@
-// Dashboard-only presentation rules for specific envelopes, matched by name.
-// Renaming one of these categories means updating it here too.
+// Dashboard layout rules, matched by envelope name. This is a personal app, so
+// the layout is hardcoded on purpose. Renaming one of these envelopes means
+// updating it here too.
 
-// Per-person envelopes get a pronounced accent so they stand out wherever
-// they sort. Value is the CSS modifier class (see Dashboard.css).
+// Core monthly envelopes, in display order.
+const CORE = [
+    'Groceries', 'Household', 'Kids', 'Dining Out', 'Gasoline',
+    'Electric Bill', 'Water', 'Internet', 'Cell Phone', 'Natural Gas',
+];
+
+// Per-person envelopes, always last, each with its own accent (Dashboard.css).
 const ACCENTS = {
     Anitha: 'accent-anitha',
     Vishnu: 'accent-vishnu',
 };
 
-// Rarely used envelopes kept off the dashboard to cut noise. They remain
-// normal categories everywhere else, and reappear here if they go negative.
-const QUIET = new Set(['Invest', 'Auto Maintenance', 'Insurance', 'Home Maintenance']);
-
 export const accentClass = (name) => ACCENTS[name] || '';
 
-// Accented envelopes render together in their own row under the rest,
-// in the order listed in ACCENTS.
-export const isAccented = (category) => category.name in ACCENTS;
-const accentOrder = Object.keys(ACCENTS);
-export const byAccentOrder = (a, b) => accentOrder.indexOf(a.name) - accentOrder.indexOf(b.name);
+const byListOrder = (list) => (a, b) => list.indexOf(a.name) - list.indexOf(b.name);
 
-export const isShownOnDashboard = (category) =>
-    !QUIET.has(category.name) || category.available < 0;
+// Split the dashboard's categories into the three rows of cards:
+//   core   — the monthly envelopes above, in that order
+//   extra  — envelopes switched on with "Show on dashboard" (temporary ones),
+//            plus any other envelope that has gone negative so it can't hide
+//   people — Anitha and Vishnu
+// Everything else stays off the dashboard.
+export function dashboardSections(categories) {
+    const core = categories.filter(c => CORE.includes(c.name)).sort(byListOrder(CORE));
+    const people = categories.filter(c => c.name in ACCENTS).sort(byListOrder(Object.keys(ACCENTS)));
+    const extra = categories
+        .filter(c => !CORE.includes(c.name) && !(c.name in ACCENTS))
+        .filter(c => c.onDashboard || c.available < 0)
+        .sort((a, b) => a.name.localeCompare(b.name));
+    return { core, extra, people };
+}

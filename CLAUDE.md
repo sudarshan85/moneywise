@@ -99,6 +99,9 @@ moneywise/
 - Auto-fund (`POST /api/transfers/auto-populate`) tops envelopes up to
   `monthly_amount`, except `categories.fixed_funding = 1` envelopes (Anitha), which
   get the full amount every month.
+- Dashboard layout is hardcoded by envelope name in
+  `frontend/src/utils/dashboardCategories.js` (core order, Anitha/Vishnu accents);
+  temporary envelopes appear via `categories.on_dashboard`. Renames must update it.
 - `computeCarriedForward` lives in `backend/src/utils/envelope.js` (used by the
   dashboard detail route).
 - See `FUTURE_WORK.md` for planned future features.

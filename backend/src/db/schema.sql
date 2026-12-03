@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS categories (
     icon TEXT,
     monthly_amount REAL DEFAULT 0,
     fixed_funding INTEGER DEFAULT 0, -- 1 = auto-fund adds monthly_amount every month instead of topping up to it
+    on_dashboard INTEGER DEFAULT 0,  -- 1 = show this (temporary) envelope on the dashboard
     is_system INTEGER DEFAULT 0,
     is_hidden INTEGER DEFAULT 0,
     sort_order INTEGER DEFAULT 0,

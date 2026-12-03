@@ -7,6 +7,8 @@ import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
 import { Toaster } from './components/Toast.jsx';
 import { checkAuthStatus } from './api/client';
+import { useConfigStore } from './stores/configStore.js';
+import { formatCurrency } from './utils/format.js';
 
 // Tab configuration - icon can be emoji string or PNG path
 const TABS = [
@@ -48,6 +50,13 @@ function App() {
   };
 
   const [activeTab, setActiveTab] = useState(getTabFromHash);
+
+  // Declared monthly income, shown quietly in the header
+  const monthlyIncome = useConfigStore(state => state.settings.monthly_income);
+  const fetchSettings = useConfigStore(state => state.fetchSettings);
+  useEffect(() => {
+    if (isAuthenticated) fetchSettings();
+  }, [isAuthenticated, fetchSettings]);
 
   // Check authentication status on mount
   useEffect(() => {
@@ -108,6 +117,12 @@ function App() {
           <img src="/icons/moneywise_icon.png" alt="MoneyWise" className="app-logo" />
           MoneyWise
         </h1>
+        {monthlyIncome != null && (
+          <div className="header-income" title="Declared monthly income (edit in Configuration)">
+            <span className="header-income-label">Income</span>
+            {formatCurrency(parseFloat(monthlyIncome) || 0)}/mo
+          </div>
+        )}
       </header>
 
       {/* Tab Navigation */}

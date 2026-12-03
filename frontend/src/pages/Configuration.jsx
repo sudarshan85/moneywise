@@ -124,6 +124,7 @@ export default function Configuration() {
             icon: categoryModal.icon,
             monthly_amount: parseFloat(formData.get('monthly_amount')) || 0,
             fixed_funding: formData.get('fixed_funding') === 'on',
+            on_dashboard: formData.get('on_dashboard') === 'on',
         };
 
         try {
@@ -190,7 +191,8 @@ export default function Configuration() {
                                 value={monthlyIncome}
                                 onChange={(e) => setMonthlyIncome(e.target.value)}
                                 onBlur={async () => {
-                                    await api.updateSettings({ monthly_income: monthlyIncome });
+                                    // Through the store so the header's income updates too
+                                    await useConfigStore.getState().updateSettings({ monthly_income: monthlyIncome });
                                     setIsEditingIncome(false);
                                 }}
                                 onKeyDown={(e) => {
@@ -557,6 +559,20 @@ export default function Configuration() {
                         <p className="fixed-funding-hint">
                             For savings-style envelopes. Fund Categories adds the full amount each month
                             instead of topping the balance up to it.
+                        </p>
+                    </div>
+                    <div className="form-group">
+                        <label className="fixed-funding-toggle">
+                            <input
+                                name="on_dashboard"
+                                type="checkbox"
+                                defaultChecked={!!categoryModal.category?.on_dashboard}
+                            />
+                            <span>Show on dashboard</span>
+                        </label>
+                        <p className="fixed-funding-hint">
+                            For temporary envelopes (a trip, a party). The regular monthly envelopes
+                            and Anitha/Vishnu always show.
                         </p>
                     </div>
                     <div className="modal-actions">

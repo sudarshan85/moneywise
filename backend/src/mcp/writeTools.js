@@ -338,16 +338,18 @@ const WRITE_TOOLS = {
     create_moneywise_category: {
         title: 'Create a MoneyWise category',
         description: 'Create a new envelope. monthly_amount is its monthly target (0 = funded ad hoc). ' +
-            'fixed_funding = true makes auto-fund add monthly_amount every month instead of topping up to it.',
+            'fixed_funding = true makes auto-fund add monthly_amount every month instead of topping up to it. ' +
+            'on_dashboard = true shows it on the dashboard (use for temporary envelopes like a trip or a party).',
         inputSchema: {
             name: z.string().min(1),
             monthly_amount: z.number().min(0).default(0),
             fixed_funding: z.boolean().default(false),
+            on_dashboard: z.boolean().default(false),
             icon: z.string().optional().describe(
                 "One of the available icons (list_moneywise_icons), e.g. '/icons/kids.png', 'kids.png' or 'kids'"
             )
         },
-        apply({ name, monthly_amount, fixed_funding, icon }, rec) {
+        apply({ name, monthly_amount, fixed_funding, on_dashboard, icon }, rec) {
             const clean = name.trim();
             const iconPath = icon ? resolveIcon(icon) : null;
             if (db.prepare('SELECT 1 FROM categories WHERE LOWER(name) = LOWER(?)').get(clean)) {
@@ -356,7 +358,7 @@ const WRITE_TOOLS = {
             const sortOrder = db.prepare('SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM categories WHERE is_system = 0').get().n;
             const row = rec.insert('categories', {
                 name: clean, icon: iconPath, monthly_amount: Math.round(monthly_amount * 100) / 100,
-                fixed_funding: fixed_funding ? 1 : 0, sort_order: sortOrder
+                fixed_funding: fixed_funding ? 1 : 0, on_dashboard: on_dashboard ? 1 : 0, sort_order: sortOrder
             });
             return { summary: `Created category #${row.id} ${row.name} (${fundingLabel(row)})` };
         }
@@ -367,18 +369,20 @@ const WRITE_TOOLS = {
         description:
             'Rename a category, change its monthly target, funding mode or icon, or hide/unhide it. ' +
             'fixed_funding = true: auto-fund adds monthly_amount every month whatever the balance; false: tops up to it. ' +
+            'on_dashboard = true/false shows or hides a temporary envelope on the dashboard. ' +
             'System categories cannot be changed.',
         inputSchema: {
             name: z.string(),
             new_name: z.string().optional(),
             monthly_amount: z.number().min(0).optional(),
             fixed_funding: z.boolean().optional(),
+            on_dashboard: z.boolean().optional(),
             hidden: z.boolean().optional(),
             icon: z.string().optional().describe(
                 "One of the available icons (list_moneywise_icons), e.g. '/icons/kids.png', 'kids.png' or 'kids'"
             )
         },
-        apply({ name, new_name, monthly_amount, fixed_funding, hidden, icon }, rec) {
+        apply({ name, new_name, monthly_amount, fixed_funding, on_dashboard, hidden, icon }, rec) {
             const cat = resolveCategory(name, { includeHidden: true });
             const values = {};
             if (new_name !== undefined && new_name.trim() !== cat.name) {
@@ -390,13 +394,14 @@ const WRITE_TOOLS = {
             }
             if (monthly_amount !== undefined) values.monthly_amount = Math.round(monthly_amount * 100) / 100;
             if (fixed_funding !== undefined) values.fixed_funding = fixed_funding ? 1 : 0;
+            if (on_dashboard !== undefined) values.on_dashboard = on_dashboard ? 1 : 0;
             if (hidden !== undefined) values.is_hidden = hidden ? 1 : 0;
             if (icon !== undefined) values.icon = resolveIcon(icon);
             if (Object.keys(values).length === 0) throw new Error('Nothing to change');
             const after = rec.update('categories', cat.id, values);
             return {
                 summary: `Updated category #${cat.id} ${after.name}: ${fundingLabel(after)}` +
-                    `${after.icon ? `, icon ${after.icon}` : ''}${after.is_hidden ? ', hidden' : ''}`
+                    `${after.icon ? `, icon ${after.icon}` : ''}${after.on_dashboard ? ', on dashboard' : ''}${after.is_hidden ? ', hidden' : ''}`
             };
         }
     },

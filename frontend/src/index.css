@@ -149,6 +149,19 @@ body {
   align-items: center;
 }
 
+.header-income {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.header-income-label {
+  font-weight: 500;
+  margin-right: 0.4em;
+}
+
 .app-header h1 {
   color: var(--text-primary);
   font-size: var(--font-size-2xl);

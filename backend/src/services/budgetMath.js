@@ -99,7 +99,7 @@ export function buildDashboardData(db) {
 
     // 3. Assemble category cards
     const categories = db.prepare(`
-        SELECT id, name, icon, monthly_amount, fixed_funding
+        SELECT id, name, icon, monthly_amount, fixed_funding, on_dashboard
         FROM categories
         WHERE is_system = 0 AND is_hidden = 0
     `).all();
@@ -125,6 +125,7 @@ export function buildDashboardData(db) {
             pendingActivity: Math.round(pending * 100) / 100,
             monthlyAmount: cat.monthly_amount,
             fixedFunding: !!cat.fixed_funding,
+            onDashboard: !!cat.on_dashboard,
             carriedForward: Math.round(carriedForward * 100) / 100,
             isOverBudget: available < 0
         };

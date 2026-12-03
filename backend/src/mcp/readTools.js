@@ -27,7 +27,7 @@ function buildSnapshot() {
     const income = db.prepare(`SELECT value FROM app_settings WHERE key = 'monthly_income'`).get();
 
     const categories = db.prepare(`
-        SELECT id, name, monthly_amount, fixed_funding, is_system, is_hidden
+        SELECT id, name, monthly_amount, fixed_funding, on_dashboard, is_system, is_hidden
         FROM categories
         ORDER BY id
     `).all();
@@ -123,7 +123,7 @@ export function registerReadTools(server) {
                 'Tables: transactions(id, date, amount, account_id, category_id, memo, status, type, created_at) ' +
                 "— amount < 0 is money out, date is NULL for pending; category_transfers(id, date, from_category_id, " +
                 "to_category_id, amount, memo) — memo 'Auto Funded' is monthly funding; categories(id, name, monthly_amount, " +
-                'fixed_funding, is_system, is_hidden); accounts(id, name, type, in_moneypot, is_hidden); app_settings(key, value); ' +
+                'fixed_funding, on_dashboard, is_system, is_hidden); accounts(id, name, type, in_moneypot, is_hidden); app_settings(key, value); ' +
                 'mcp_writes(id, created_at, tool, input, summary, changes, undone_at, undo_of) — the log of writes made through ' +
                 `this connector. Returns at most ${MAX_QUERY_ROWS} rows. Writes are refused.`,
             inputSchema: {

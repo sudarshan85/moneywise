@@ -126,8 +126,8 @@ router.post('/import', (req, res) => {
 
         // Import categories (skip system categories)
         const insertCategory = db.prepare(`
-            INSERT OR IGNORE INTO categories (name, icon, monthly_amount, fixed_funding, is_system, is_hidden, sort_order)
-            VALUES (?, ?, ?, ?, 0, ?, ?)
+            INSERT OR IGNORE INTO categories (name, icon, monthly_amount, fixed_funding, on_dashboard, is_system, is_hidden, sort_order)
+            VALUES (?, ?, ?, ?, ?, 0, ?, ?)
         `);
 
         const maxSortCat = db.prepare('SELECT COALESCE(MAX(sort_order), 0) as max FROM categories').get().max;
@@ -142,6 +142,7 @@ router.post('/import', (req, res) => {
                         cat.icon,
                         cat.monthly_amount || 0,
                         cat.fixed_funding ? 1 : 0,
+                        cat.on_dashboard ? 1 : 0,
                         cat.is_hidden || 0,
                         cat.sort_order || catSort++
                     );

@@ -124,8 +124,12 @@ of each month with the memo `Income` (once `Salary`).
 
 ### The app's pages
 
-- **Dashboard** — every envelope's available balance for the current month, plus
-  accounts split into assets and liabilities, with pending charges shown.
+- **Dashboard** — a fixed layout for the current month: the ten core monthly
+  envelopes (Groceries, Household, Kids, Dining Out, Gasoline, Electric Bill, Water,
+  Internet, Cell Phone, Natural Gas), then temporary envelopes with `on_dashboard = 1`
+  (e.g. a trip or a party; set it when Sudarshan creates one for the dashboard), then
+  Anitha and Vishnu. Any other envelope appears only if it goes negative. Each card
+  shows spent and left this month, with a pace marker. Accounts are listed beside it.
 - **Transactions** — the ledger, with filters (account, category, status, dates,
   memo search). There is no reconciliation feature (removed Dec 2026); balances are
   checked against the real accounts through this connector instead.
@@ -231,7 +235,7 @@ SQLite. Main tables:
 |---|---|---|
 | `transactions` | One money movement on one account | `date` (NULL if pending), `amount` (negative = money out), `account_id`, `category_id`, `memo`, `status` (`settled`/`pending`) |
 | `category_transfers` | Money moved between envelopes | `date`, `from_category_id`, `to_category_id`, `amount` (always positive), `memo` (`Auto Funded` = monthly funding) |
-| `categories` | An envelope | `name`, `monthly_amount` (current target only, no history), `fixed_funding` (1 = add the amount every month, not top up), `is_system`, `is_hidden` |
+| `categories` | An envelope | `name`, `monthly_amount` (current target only, no history), `fixed_funding` (1 = add the amount every month, not top up), `on_dashboard` (1 = temporary envelope pinned to the dashboard), `is_system`, `is_hidden` |
 | `accounts` | A real-world account | `name`, `type`, `in_moneypot` (1 = on-budget), `is_hidden` |
 | `app_settings` | Key/value settings | `monthly_income`, `last_fund_date` |
 
