@@ -2,7 +2,7 @@
 
 /* The dashboard uses more of wide screens than the other pages */
 .main-content:has(.dashboard) {
-    max-width: 1760px;
+    max-width: 1540px;
 }
 
 .dashboard {
@@ -81,7 +81,7 @@
 /* ==================== NEW: Dashboard Grid V2 ==================== */
 .dashboard-grid-v2 {
     display: grid;
-    grid-template-columns: 340px 1fr;
+    grid-template-columns: 320px 1fr;
     gap: var(--space-lg);
     align-items: start;
 }
@@ -97,7 +97,7 @@
 }
 
 .categories-column .category-card-grid + .category-card-grid {
-    margin-top: var(--space-md);
+    margin-top: var(--space-lg);
 }
 
 /* Account Panels (kept from original) */
@@ -174,7 +174,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-sm);
     font-weight: 500;
     color: var(--text-primary);
     white-space: nowrap;
@@ -185,8 +185,8 @@
 }
 
 .account-icon {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     object-fit: contain;
     flex-shrink: 0;
 }
@@ -206,7 +206,7 @@
 
 /* Main balance styling */
 .account-balance-main {
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-base);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -239,15 +239,14 @@
 /* ==================== CATEGORY CARD GRID ==================== */
 .category-card-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-md);
     align-items: start;
 }
 
-@media (max-width: 1280px) {
-    .category-card-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+/* Anitha and Vishnu split the full row between them */
+.category-card-grid.people-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* Category Card */
@@ -322,7 +321,7 @@
 
 /* Card Main (clickable area) */
 .card-main {
-    padding: 14px;
+    padding: var(--space-md);
     cursor: pointer;
     position: relative;
 }
@@ -331,7 +330,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    margin-bottom: 6px;
+    margin-bottom: var(--space-sm);
 }
 
 .card-icon {
@@ -339,13 +338,13 @@
 }
 
 .category-icon-large {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     object-fit: contain;
 }
 
 .category-icon-large.emoji-icon {
-    font-size: 1.5rem;
+    font-size: 1.75rem;
     line-height: 1;
 }
 
@@ -373,7 +372,8 @@
 .card-figures {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: var(--space-xs);
+    gap: var(--space-sm);
+    padding: var(--space-xs) 0;
 }
 
 .card-figure {
@@ -387,18 +387,33 @@
 }
 
 .figure-label {
-    font-size: 0.8rem;
+    font-size: var(--font-size-xs);
     color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
 
 .figure-value {
-    font-size: clamp(1.05rem, 10.5cqi, 1.75rem);
+    font-size: clamp(1rem, 9.3cqi, 1.6rem);
     font-weight: 700;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+/* Too narrow for spent and left side by side: stack them */
+@container (max-width: 175px) {
+    .card-figures {
+        grid-template-columns: 1fr;
+    }
+
+    .card-figure + .card-figure {
+        text-align: left;
+    }
+
+    .card-figures .figure-value {
+        font-size: 1.15rem;
+    }
 }
 
 .figure-value.spent {
@@ -423,14 +438,14 @@
 
 /* Card Progress */
 .card-progress {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 6px;
     margin-top: var(--space-sm);
 }
 
 .card-progress .progress-bar-mini {
-    flex: 1;
+    grid-column: 1 / -1;
 }
 
 .progress-bar-mini {
@@ -452,10 +467,16 @@
     border-radius: 1px;
 }
 
+.progress-of {
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
 .progress-percent {
     min-width: 2.6em;
     text-align: right;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     font-weight: 600;
     color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
@@ -595,7 +616,7 @@
     }
 
     .category-card-grid {
-        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     }
 }
 
@@ -604,7 +625,8 @@
         grid-template-columns: 1fr;
     }
 
-    .category-card-grid {
+    .category-card-grid,
+    .category-card-grid.people-row {
         grid-template-columns: 1fr;
     }
 }

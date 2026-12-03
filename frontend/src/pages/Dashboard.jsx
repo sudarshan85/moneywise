@@ -103,6 +103,7 @@ function CategoryCard({ category, pace, isExpanded, onToggle, categoryDetails })
                             />
                         )}
                     </div>
+                    <span className="progress-of">of {formatCurrency(Math.max(0, base))}</span>
                     <span
                         className={`progress-percent ${cardState}`}
                         title={isAheadOfPace ? `Ahead of pace: ${Math.round(pace.percent)}% of the month has passed` : undefined}
@@ -330,14 +331,17 @@ export default function Dashboard() {
 
                 {/* Right Panel - Category Card Grid */}
                 <div className="categories-column">
-                    {/* Fixed rows: core monthly envelopes, then temporary ones, then Anitha and Vishnu */}
-                    {Object.entries(sections)
-                        .filter(([, row]) => row.length > 0)
-                        .map(([section, row]) => (
-                            <div key={section} className="category-card-grid">
-                                {row.map(renderCard)}
-                            </div>
-                        ))}
+                    {/* Core + temporary envelopes in one grid; Anitha and Vishnu share the last row */}
+                    {sections.main.length > 0 && (
+                        <div className="category-card-grid">
+                            {sections.main.map(renderCard)}
+                        </div>
+                    )}
+                    {sections.people.length > 0 && (
+                        <div className="category-card-grid people-row">
+                            {sections.people.map(renderCard)}
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
