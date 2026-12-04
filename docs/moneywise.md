@@ -124,12 +124,23 @@ of each month with the memo `Income` (once `Salary`).
 
 ### The app's pages
 
-- **Dashboard** — a fixed layout for the current month: the ten core monthly
-  envelopes (Groceries, Household, Kids, Dining Out, Gasoline, Electric Bill, Water,
-  Internet, Cell Phone, Natural Gas), then temporary envelopes with `on_dashboard = 1`
-  (e.g. a trip or a party; set it when Sudarshan creates one for the dashboard), then
-  Anitha and Vishnu. Any other envelope appears only if it goes negative. Each card
-  shows spent and left this month, with a pace marker. Accounts are listed beside it.
+- **Dashboard** — a tiered layout for the current month (defined in
+  `frontend/src/utils/dashboardCategories.js`):
+  - **Desktop:** Accounts on the left in three tinted panels — **Cash** (on-budget
+    bank/cash, green), **Investments & Retirement** (off-budget assets, blue), and
+    **Debt** (credit cards and loans, red) — with pending amounts on a clean sub-line.
+    On the right: **Starred** envelopes pinned to the top (stored in
+    `app_settings.dashboard_starred`, synced across devices), **Everyday Spending**
+    (`Groceries`, `Household`, `Kids`, `Dining Out`, paced against the day of the
+    month with a wider Groceries hero card), **Monthly Bills & Gas** (`Electric Bill`,
+    `Cell Phone`, `Water`, `Natural Gas`, `Internet`, `Gasoline`, compact Paid/Due
+    checklist with no pace warnings), **Pinned Envelopes** (temporary envelopes with
+    `on_dashboard = 1`, e.g. a trip or a party, plus any off-dashboard envelope that
+    goes negative), and **People** (`Anitha` and `Vishnu` as distinct pink/indigo
+    cards).
+  - **Mobile:** Starred envelopes at the top, followed by a compact Ledger for
+    Everyday Spending (with a shared vertical "Today" pace line), Monthly Bills &
+    Gas, and Pinned Envelopes, then Anitha & Vishnu cards, with Accounts at the bottom.
 - **Transactions** — the ledger, with filters (account, category, status, dates,
   memo search). There is no reconciliation feature (removed Dec 2026); balances are
   checked against the real accounts through this connector instead.
@@ -237,7 +248,7 @@ SQLite. Main tables:
 | `category_transfers` | Money moved between envelopes | `date`, `from_category_id`, `to_category_id`, `amount` (always positive), `memo` (`Auto Funded` = monthly funding) |
 | `categories` | An envelope | `name`, `monthly_amount` (current target only, no history), `fixed_funding` (1 = add the amount every month, not top up), `on_dashboard` (1 = temporary envelope pinned to the dashboard), `is_system`, `is_hidden` |
 | `accounts` | A real-world account | `name`, `type`, `in_moneypot` (1 = on-budget), `is_hidden` |
-| `app_settings` | Key/value settings | `monthly_income`, `last_fund_date` |
+| `app_settings` | Key/value settings | `monthly_income`, `last_fund_date`, `dashboard_starred` (JSON array of starred category IDs) |
 
 - **Account balance** = sum of that account's settled transactions (pending shown
   separately).

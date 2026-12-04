@@ -2,35 +2,30 @@
 // the layout is hardcoded on purpose. Renaming one of these envelopes means
 // updating it here too.
 
-// Core monthly envelopes, in display order.
-const CORE = [
-    'Groceries', 'Household', 'Kids', 'Dining Out', 'Gasoline',
-    'Electric Bill', 'Water', 'Internet', 'Cell Phone', 'Natural Gas',
-];
+// Variable everyday spending envelopes, paced against the current day of month.
+const EVERYDAY = ['Groceries', 'Household', 'Kids', 'Dining Out'];
 
-// Per-person envelopes, always last, each with its own accent (Dashboard.css).
-const ACCENTS = {
-    Anitha: 'accent-anitha',
-    Vishnu: 'accent-vishnu',
-};
+// Once-a-month bills and small fixed items (no pace warnings).
+const BILLS = ['Electric Bill', 'Cell Phone', 'Water', 'Natural Gas', 'Internet', 'Gasoline'];
 
-export const accentClass = (name) => ACCENTS[name] || '';
+// Per-person envelopes, always shown as distinct accented cards.
+const PEOPLE = ['Anitha', 'Vishnu'];
 
 const byListOrder = (list) => (a, b) => list.indexOf(a.name) - list.indexOf(b.name);
 
-// Split the dashboard's categories into two blocks of cards:
-//   main   — the core monthly envelopes above, in that order, followed by
-//            envelopes switched on with "Show on dashboard" (temporary ones)
-//            and any other envelope that has gone negative so it can't hide.
-//            They share one 4-column grid, so temps fill the core's last row.
-//   people — Anitha and Vishnu, in their own row spanning the full width
-// Everything else stays off the dashboard.
-export function dashboardSections(categories) {
-    const core = categories.filter(c => CORE.includes(c.name)).sort(byListOrder(CORE));
-    const people = categories.filter(c => c.name in ACCENTS).sort(byListOrder(Object.keys(ACCENTS)));
-    const extra = categories
-        .filter(c => !CORE.includes(c.name) && !(c.name in ACCENTS))
-        .filter(c => c.onDashboard || c.available < 0)
-        .sort((a, b) => a.name.localeCompare(b.name));
-    return { main: [...core, ...extra], people };
+// Split the dashboard's categories by spending role:
+//   everyday — variable spending paced against the calendar
+//   bills    — once-a-month bills & gas (paid/due status, no pace alerts)
+//   pinned   — temporary on_dashboard envelopes + any negative off-dashboard envelope
+//   people   — Anitha and Vishnu
+// Everything else stays off the dashboard unless it goes negative.
+export function dashboardGroups(categories) {
+    const everyday = categories.filter(c => EVERYDAY.includes(c.name)).sort(byListOrder(EVERYDAY));
+    const bills = categories.filter(c => BILLS.includes(c.name)).sort(byListOrder(BILLS));
+    const people = categories.filter(c => PEOPLE.includes(c.name)).sort(byListOrder(PEOPLE));
+    const known = new Set([...EVERYDAY, ...BILLS, ...PEOPLE]);
+    const pinned = categories
+        .filter(c => !known.has(c.name) && (c.onDashboard || c.available < 0))
+        .sort((a, b) => (a.available < 0 ? 0 : 1) - (b.available < 0 ? 0 : 1) || a.name.localeCompare(b.name));
+    return { everyday, bills, pinned, people };
 }

@@ -100,8 +100,10 @@ moneywise/
   `monthly_amount`, except `categories.fixed_funding = 1` envelopes (Anitha), which
   get the full amount every month.
 - Dashboard layout is hardcoded by envelope name in
-  `frontend/src/utils/dashboardCategories.js` (core order, Anitha/Vishnu accents);
-  temporary envelopes appear via `categories.on_dashboard`. Renames must update it.
+  `frontend/src/utils/dashboardCategories.js` (Everyday paced tier, Bills & Gas
+  unpaced tier, and Anitha/Vishnu People cards); temporary envelopes appear via
+  `categories.on_dashboard`, and users can star any dashboard envelope to the top
+  (persisted in `app_settings.dashboard_starred`). Renames must update it.
 - `computeCarriedForward` lives in `backend/src/utils/envelope.js` (used by the
   dashboard detail route).
 - See `FUTURE_WORK.md` for planned future features.
